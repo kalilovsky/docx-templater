@@ -11,3 +11,78 @@ html, body, #root {
   width: 100%;
   height: 100%;
 }
+
+/* Variable Placeholder Styling */
+.variable-placeholder,
+span.variable-placeholder,
+span[data-node-type="variablePlaceholder"] {
+  display: inline-block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  background-color: #e3f2fd !important;
+  border: 1px solid #90caf9 !important;
+  border-radius: 4px !important;
+  padding: 2px 6px !important;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace !important;
+  font-size: 0.9em !important;
+  color: #1565c0 !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+  user-select: all !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease !important;
+  min-width: 20px !important;
+  min-height: 1em !important;
+}
+
+.variable-placeholder:hover,
+span.variable-placeholder:hover,
+span[data-node-type="variablePlaceholder"]:hover {
+  background-color: #bbdefb !important;
+  border-color: #64b5f6 !important;
+}
+
+.variable-placeholder.ProseMirror-selectednode,
+span.variable-placeholder.ProseMirror-selectednode,
+span[data-node-type="variablePlaceholder"].ProseMirror-selectednode {
+  background-color: #64b5f6 !important;
+  border-color: #1976d2 !important;
+  color: #0d47a1 !important;
+  outline: 2px solid #1976d2 !important;
+  outline-offset: 1px !important;
+}
+
+/* Required field indicator */
+.variable-placeholder[data-required="true"]::after,
+span[data-node-type="variablePlaceholder"][data-required="true"]::after {
+  content: "*" !important;
+  color: #d32f2f !important;
+  margin-left: 2px !important;
+  font-weight: bold !important;
+}
+
+/* Type-specific styling */
+.variable-placeholder[data-type="date"],
+span[data-node-type="variablePlaceholder"][data-type="date"] {
+  background-color: #fff3e0 !important;
+  border-color: #ffb74d !important;
+  color: #e65100 !important;
+}
+
+.variable-placeholder[data-type="date"]:hover,
+span[data-node-type="variablePlaceholder"][data-type="date"]:hover {
+  background-color: #ffe0b2 !important;
+  border-color: #ffa726 !important;
+}
+
+.variable-placeholder[data-type="number"],
+span[data-node-type="variablePlaceholder"][data-type="number"] {
+  background-color: #e8f5e9 !important;
+  border-color: #81c784 !important;
+  color: #2e7d32 !important;
+}
+
+.variable-placeholder[data-type="number"]:hover,
+span[data-node-type="variablePlaceholder"][data-type="number"]:hover {
+  background-color: #c8e6c9 !important;
+  border-color: #66bb6a !important;
+}

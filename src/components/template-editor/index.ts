@@ -4,6 +4,9 @@ export type { DocumentUploaderProps } from "./DocumentUploader";
 export { EditorWrapper } from "./EditorWrapper";
 export type { EditorWrapperProps, EditorWrapperRef } from "./EditorWrapper";
 
+export { SuperDocEditor } from "./SuperDocEditor";
+export type { SuperDocEditorProps, SuperDocEditorRef } from "./SuperDocEditor";
+
 export { FieldConfigDialog, generateKeyFromLabel, validateKey } from "./FieldConfigDialog";
 export type { FieldConfigDialogProps } from "./FieldConfigDialog";
 

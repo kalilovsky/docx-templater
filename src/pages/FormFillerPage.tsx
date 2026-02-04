@@ -5,12 +5,16 @@ import React from "react";
  * =============================================================================
  * Main page for filling and exporting documents.
  *
- * FLOW:
- * 1. User uploads template DOCX
- * 2. Fields are extracted automatically from document metadata (via SuperDoc)
- * 3. Dynamic form is generated
+ * NEW FLOW (with VariablePlaceholder extension):
+ * 1. User uploads template DOCX (contains {{placeholders}})
+ * 2. Fields are extracted from document via SuperDoc's VariablePlaceholder nodes
+ * 3. Dynamic form is generated based on extracted fields
  * 4. User fills form
- * 5. User clicks export → docxtemplater replaces {{placeholders}} and downloads
+ * 5. Export DOCX from SuperDoc (still contains {{placeholders}})
+ * 6. Use docxtemplater to replace {{key}} with values
+ * 7. Download final result
+ *
+ * This avoids SDT nesting issues by using plain text placeholders.
  * =============================================================================
  */
 
@@ -22,11 +26,11 @@ import { Button } from "primereact/button";
 import { Card } from "primereact/card";
 import Docxtemplater from "docxtemplater";
 import PizZip from "pizzip";
+import { saveAs } from "file-saver";
 import type { TemplateField, FormData } from "../types";
 import { DocumentUploader } from "../components/template-editor";
 import { DynamicForm } from "../components/form-filler";
-import { EditorWrapper, type EditorWrapperRef } from "../components/template-editor";
-import { saveAs } from "file-saver";
+import { SuperDocEditor, type SuperDocEditorRef } from "../components/template-editor";
 import { formatDate, formatNumber } from "../utils";
 
 type PageState = "upload" | "extracting" | "form";
@@ -49,7 +53,7 @@ export function FormFillerPage(): React.ReactElement {
 
   // Refs
   const toastRef = useRef<Toast>(null);
-  const editorRef = useRef<EditorWrapperRef>(null);
+  const editorRef = useRef<SuperDocEditorRef>(null);
 
   /**
    * Handle file upload - start extraction process.
@@ -113,7 +117,45 @@ export function FormFillerPage(): React.ReactElement {
   }, [handleFieldsExtracted]);
 
   /**
-   * Handle form submission - fill fields and export document.
+   * Format a value based on its field type for docxtemplater.
+   */
+  const formatValueForDocument = (
+    value: string | number | Date | null,
+    type: TemplateField["type"]
+  ): string => {
+    if (value === null || value === undefined) {
+      return "";
+    }
+
+    switch (type) {
+      case "text":
+        return String(value);
+
+      case "number":
+        if (typeof value === "number") {
+          return formatNumber(value, Number.isInteger(value) ? 0 : 2);
+        }
+        return String(value);
+
+      case "date":
+        if (value instanceof Date) {
+          return formatDate(value, "dd/MM/yyyy");
+        }
+        if (typeof value === "string" && value) {
+          const parsed = new Date(value);
+          if (!isNaN(parsed.getTime())) {
+            return formatDate(parsed, "dd/MM/yyyy");
+          }
+        }
+        return String(value);
+
+      default:
+        return String(value);
+    }
+  };
+
+  /**
+   * Handle form submission - fill template with docxtemplater and export.
    */
   const handleFormSubmit = async (data: FormData): Promise<void> => {
     if (!documentFile || !editorRef.current) {
@@ -129,28 +171,44 @@ export function FormFillerPage(): React.ReactElement {
     setIsProcessing(true);
 
     try {
-      // Convert FormData to string record for fillFields
-      const stringData: Record<string, string> = {};
+      // 1. Export the document from SuperDoc (contains {{placeholders}})
+      const templateBlob = await editorRef.current.exportDocument();
+      const templateBuffer = await templateBlob.arrayBuffer();
+
+      // 2. Prepare data for docxtemplater (format values by type)
+      const templateData: Record<string, string> = {};
       for (const [key, value] of Object.entries(data)) {
-        if (value instanceof Date) {
-          stringData[key] = value.toLocaleDateString("fr-FR");
-        } else if (value !== null && value !== undefined) {
-          stringData[key] = String(value);
-        } else {
-          stringData[key] = "";
-        }
+        const field = fields.find((f) => f.key === key);
+        const type = field?.type || "text";
+        templateData[key] = formatValueForDocument(value, type);
       }
 
-      // Fill fields using SuperDoc's annotate method
-      editorRef.current.fillFields(stringData);
+      // 3. Load template with PizZip
+      const zip = new PizZip(templateBuffer);
 
-      // Small delay to ensure fields are updated
-      await new Promise(resolve => setTimeout(resolve, 100));
+      // 4. Initialize docxtemplater
+      const doc = new Docxtemplater(zip, {
+        paragraphLoop: true,
+        linebreaks: true,
+        delimiters: {
+          start: "{{",
+          end: "}}",
+        },
+      });
 
-      // Export the filled document
-      const blob = await editorRef.current.exportDocument();
+      // 5. Render with data
+      doc.render(templateData);
+
+      // 6. Generate final document
+      const filledBlob = doc.getZip().generate({
+        type: "blob",
+        mimeType:
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      });
+
+      // 7. Download
       const filename = documentFile.name.replace(".docx", "_rempli.docx");
-      saveAs(blob, filename);
+      saveAs(filledBlob, filename);
 
       toastRef.current?.show({
         severity: "success",
@@ -251,7 +309,7 @@ export function FormFillerPage(): React.ReactElement {
 
             {/* Hidden editor for field extraction */}
             <div style={{ position: "absolute", left: "-9999px", width: "1px", height: "1px", overflow: "hidden" }}>
-              <EditorWrapper
+              <SuperDocEditor
                 ref={editorRef}
                 documentContent={documentContent}
                 onReady={handleEditorReady}
@@ -278,9 +336,9 @@ export function FormFillerPage(): React.ReactElement {
               />
             </div>
 
-            {/* Hidden editor for filling and exporting */}
+            {/* Hidden editor for exporting */}
             <div style={{ position: "absolute", left: "-9999px", width: "1px", height: "1px", overflow: "hidden" }}>
-              <EditorWrapper
+              <SuperDocEditor
                 ref={editorRef}
                 documentContent={documentContent}
               />

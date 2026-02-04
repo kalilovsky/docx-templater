@@ -30,11 +30,11 @@ import { saveAs } from "file-saver";
 import type { TemplateField, TemplateSchema } from "../types";
 import {
   DocumentUploader,
-  EditorWrapper,
+  SuperDocEditor,
   FieldConfigDialog,
   FieldListPanel,
   SaveSchemaDialog,
-  type EditorWrapperRef,
+  type SuperDocEditorRef,
 } from "../components/template-editor";
 import { useTemplateStorage, createNewSchema } from "../hooks";
 
@@ -56,7 +56,7 @@ export function TemplateEditorPage(): React.ReactElement {
   const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
 
   // Refs
-  const editorRef = useRef<EditorWrapperRef>(null);
+  const editorRef = useRef<SuperDocEditorRef>(null);
   const toastRef = useRef<Toast>(null);
 
   // Hooks
@@ -375,7 +375,7 @@ export function TemplateEditorPage(): React.ReactElement {
 
             {/* Editor area */}
             <div className="flex-1 overflow-auto">
-              <EditorWrapper
+              <SuperDocEditor
                 ref={editorRef}
                 documentContent={documentContent}
                 fields={fields}
@@ -400,10 +400,6 @@ export function TemplateEditorPage(): React.ReactElement {
         field={selectedField}
         onSave={handleFieldSave}
         existingKeys={fields.map((f) => f.key)}
-        onBeforeInsert={() => {
-          // Clear formatting before inserting field to avoid nesting SDT inside runs
-          // editorRef.current?.clearFormatting();
-        }}
       />
 
       <SaveSchemaDialog
