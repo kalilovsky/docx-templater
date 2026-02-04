@@ -261,7 +261,7 @@ export function TemplateEditorPage(): React.ReactElement {
     }
 
     try {
-      const blob = await editorRef.current.exportDocument();
+      const blob = await editorRef.current.exportDocument({isFinalDoc:false});
       const fileName = documentFile
         ? documentFile.name.replace(".docx", "_template.docx")
         : "template.docx";

@@ -121,7 +121,7 @@ export interface EditorWrapperRef {
    * Export the current document as DOCX Blob.
    * @returns Promise resolving to the DOCX file as Blob
    */
-  exportDocument: () => Promise<Blob>;
+  exportDocument: ( options:{isFinalDoc: boolean}) => Promise<Blob>;
 
   /**
    * Insert a field at the current cursor position.
@@ -357,17 +357,28 @@ const EditorWrapperInner = forwardRef<EditorWrapperRef, EditorWrapperProps>(
     useImperativeHandle(
       ref,
       () => ({
-        exportDocument: async (): Promise<Blob> => {
+        exportDocument: async (options): Promise<Blob> => {
           if (!builderRef.current) {
             throw new Error("Editor not initialized");
           }
 
-          const result = await builderRef.current.exportTemplate({
-            triggerDownload: false,
+          const superDoc = builderRef.current.getSuperDoc();
+
+          if(!superDoc) {
+            throw new Error("SuperDoc editor not available");
+          }
+
+          console.log(
+            "Exporting document with options:",
+            JSON.stringify(options, null, 2)
+          )
+
+          const result = await superDoc.exportEditorsToDOCX({
+            ...options,
           });
 
-          if (result instanceof Blob) {
-            return result;
+          if (result[0] instanceof Blob) {
+            return result[0];
           }
 
           throw new Error("Failed to export document");

@@ -20,14 +20,11 @@ import { Toast } from "primereact/toast";
 import { Toolbar } from "primereact/toolbar";
 import { Button } from "primereact/button";
 import { Card } from "primereact/card";
-import Docxtemplater from "docxtemplater";
-import PizZip from "pizzip";
 import type { TemplateField, FormData } from "../types";
 import { DocumentUploader } from "../components/template-editor";
 import { DynamicForm } from "../components/form-filler";
 import { EditorWrapper, type EditorWrapperRef } from "../components/template-editor";
 import { saveAs } from "file-saver";
-import { formatDate, formatNumber } from "../utils";
 
 type PageState = "upload" | "extracting" | "form";
 
@@ -148,7 +145,7 @@ export function FormFillerPage(): React.ReactElement {
       await new Promise(resolve => setTimeout(resolve, 100));
 
       // Export the filled document
-      const blob = await editorRef.current.exportDocument();
+      const blob = await editorRef.current.exportDocument({isFinalDoc:true});
       const filename = documentFile.name.replace(".docx", "_rempli.docx");
       saveAs(blob, filename);
 
